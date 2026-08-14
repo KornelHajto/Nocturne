@@ -38,9 +38,9 @@ The following issues MUST be merged in this order (dependency chain):
 | Issue | Status | Agent | Branch | PR |
 |-------|--------|-------|--------|----|
 | #1 | done | agent-1 | issue-1-cli-build | #17 |
-| #2 | pending | — | — | — |
-| #3 | pending | — | — | — |
-| #4 | pending | — | — | — |
+| #2 | done | agent-2 | issue-2-stream-reader | #18 |
+| #3 | done | agent-3 | issue-3-hashing-engine | #19 |
+| #4 | done | agent-4 | issue-4-dir-crawler | #20 |
 | #5 | pending | — | — | — |
 | #6 | pending | — | — | — |
 | #7 | pending | — | — | — |
