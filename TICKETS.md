@@ -80,6 +80,22 @@ Shared files (CMakeLists.txt, main.cpp) are modified via file locks in TICKETS.m
 ## Merge Agent Rules
 
 1. **Merge PRs in tier order** (check dependencies in TICKETS.md)
-2. **Close merged issues** via Forgejo API
-3. **Update TICKETS.md** with merge status
-4. **Wait for CI** before merging (check actions/runs)
+2. **Use the Forgejo MERGE endpoint** (not close):
+```bash
+curl -X POST -H "Authorization: token 4d8ccdf1cc9c3e4df12a00b4475f91eea2afde46" \
+  -H "Content-Type: application/json" \
+  http://localhost:3000/api/v1/repos/kornelhajto/nocturne/pulls/NUMBER/merge \
+  -d '{"Do":"merge"}'
+```
+HTTP 200 = merged. HTTP 405 = conflict or CI not passing (wait and retry).
+**NEVER use PATCH to close a PR that should be merged.**
+3. **Close merged issues** via Forgejo API:
+```bash
+curl -X PATCH -H "Authorization: token 4d8ccdf1cc9c3e4df12a00b4475f91eea2afde46" \
+  -H "Content-Type: application/json" \
+  http://localhost:3000/api/v1/repos/kornelhajto/nocturne/issues/NUMBER \
+  -d '{"state":"closed"}'
+```
+4. **Pull master after each merge** before merging the next
+5. **Update TICKETS.md** with merge status
+6. **Wait for CI** before merging (check actions/runs status=success)
