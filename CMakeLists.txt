@@ -17,6 +17,7 @@ add_executable(nocturne
     src/core/hash_engine.cpp
     src/core/dir_crawler.cpp
     src/core/stream_reader.cpp
+    src/db/ndb.cpp
 )
 
 target_include_directories(nocturne PRIVATE include)
