@@ -71,7 +71,7 @@ Tier 4:        #15
 | #4 | done | — | — | #20 | include/nocturne/dir_crawler.h, src/core/dir_crawler.cpp |
 | #5 | done | — | — | #21 | include/nocturne/ndb.h, src/db/ndb.cpp |
 | #11 | done | — | — | — | include/nocturne/simd_matcher.h, src/signatures/simd_matcher.cpp |
-| #6 | pending | — | — | — | include/nocturne/bloom_filter.h, src/db/bloom_filter.cpp |
+| #6 | done | — | — | #22 | include/nocturne/bloom_filter.h, src/db/bloom_filter.cpp |
 | #7 | pending | — | — | — | include/nocturne/rcu_swap.h, src/db/rcu_swap.cpp |
 | #8 | pending | — | — | — | include/nocturne/pe_parser.h, src/core/pe_parser.cpp |
 | #9 | pending | — | — | — | include/nocturne/authenticode.h, src/core/authenticode.cpp |
