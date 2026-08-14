@@ -154,10 +154,11 @@ async function refresh() {
 
     function renderCard(t) {
       const prText = t.pr ? `<span class="pr">PR #${t.pr.number}${t.pr.merged ? ' ✓' : ''}</span>` : '';
+      const agentText = t.agent ? `<span class="agent-tag">${t.agent}</span>` : '';
       return `<div class="card ${phaseClass(t.phase)}">
         <div class="id">#${t.id}</div>
         <div class="title">${t.title}</div>
-        <div class="meta"><span>Phase ${t.phase}</span>${prText}</div>
+        <div class="meta"><span>Phase ${t.phase}</span>${prText}${agentText}</div>
       </div>`;
     }
 

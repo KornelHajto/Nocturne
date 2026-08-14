@@ -128,6 +128,20 @@ def build_board():
     pulls = forgejo_get(f"/repos/{REPO}/pulls?state=all&limit=50")
     runs = forgejo_get(f"/repos/{REPO}/actions/runs?limit=5")
     
+    # Agent data
+    agent_data = load_agent_data()
+    
+    # Build agent -> ticket mapping from task field
+    agent_task_map = {}
+    for name, info in agent_data.items():
+        task = info.get("task", "")
+        if task:
+            # Extract ticket number from task like "#10 Fuzzing Harness"
+            import re
+            match = re.search(r'#(\d+)', task)
+            if match:
+                agent_task_map[int(match.group(1))] = name
+    
     # Process issues into tickets
     tickets = {}
     for issue in issues:
@@ -143,15 +157,19 @@ def build_board():
         
         state = issue.get("state", "open")
         merged = pr_info.get("merged", False) if pr_info else False
+        has_pr = pr_info is not None
+        
+        # Check if an agent is actively working on this
+        working_agent = agent_task_map.get(num)
         
         if merged or state == "closed":
             status = "done"
-        elif state == "open" and pr_info:
-            status = "review"
+        elif state == "open" and has_pr:
+            status = "review"  # Has PR, waiting for merge
+        elif working_agent:
+            status = "in-progress"  # Agent is working on it
         elif state == "open":
-            status = "in-progress" if any(
-                num in agents_tickets for agents_tickets in PHASES.values()
-            ) else "pending"
+            status = "pending"  # Open issue, no PR yet = pending
         else:
             status = "pending"
         
@@ -160,6 +178,7 @@ def build_board():
             "title": issue.get("title", "").replace(f"[Phase {issue_to_phase(num)}] ", ""),
             "phase": issue_to_phase(num),
             "status": status,
+            "agent": working_agent,
             "pr": pr_info,
             "labels": [l.get("name") for l in issue.get("labels", [])],
         }
