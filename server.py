@@ -39,6 +39,15 @@ CLONE_URLS = {
     "wraith": "http://wraith:nocturne-wraith-2024@localhost:3000/kornelhajto/nocturne.git",
 }
 
+# Git identity for each agent
+GIT_IDENTITIES = {
+    "shade": {"name": "Shade", "email": "shade@nocturne.local"},
+    "phantom": {"name": "Phantom", "email": "phantom@nocturne.local"},
+    "specter": {"name": "Specter", "email": "specter@nocturne.local"},
+    "echo": {"name": "Echo", "email": "echo@nocturne.local"},
+    "wraith": {"name": "Wraith", "email": "wraith@nocturne.local"},
+}
+
 # Phase mapping (issue number -> phase)
 PHASES = {
     1: [1, 2, 3, 4, 5, 11],
@@ -154,10 +163,13 @@ def build_board():
     # Build agent response with team info
     agents_response = {}
     for name in AGENTS:
+        identity = GIT_IDENTITIES.get(name, {})
         agents_response[name] = {
             **AGENTS[name],
             **agent_data.get(name, {}),
             "clone_url": CLONE_URLS.get(name),
+            "git_name": identity.get("name"),
+            "git_email": identity.get("email"),
         }
     
     # Process issues into tickets
@@ -252,6 +264,9 @@ class BoardHandler(SimpleHTTPRequestHandler):
             self.json_response(board["ci_runs"])
         elif path == "/api/activity":
             self.json_response(load_activity()[:50])
+        elif path.startswith("/api/agent/setup/"):
+            name = path.split("/")[-1]
+            self.json_response(self.get_agent_setup(name))
         else:
             self.send_error(404)
 
@@ -316,6 +331,28 @@ class BoardHandler(SimpleHTTPRequestHandler):
 
     def log_message(self, format, *args):
         pass
+
+    def get_agent_setup(self, name):
+        """Get setup instructions for an agent."""
+        clone_url = CLONE_URLS.get(name)
+        identity = GIT_IDENTITIES.get(name, {})
+        agent_info = AGENTS.get(name, {})
+        
+        if not clone_url:
+            return {"error": "Unknown agent"}
+        
+        return {
+            "agent": name,
+            "role": agent_info.get("role"),
+            "clone_command": f"git clone {clone_url} /tmp/nocturne-{name}",
+            "setup_commands": [
+                f"cd /tmp/nocturne-{name}",
+                f'git config user.name "{identity["name"]}"',
+                f'git config user.email "{identity["email"]}"',
+            ],
+            "push_command": f"git push origin YOUR_BRANCH",
+            "note": "Commits will show as YOUR name on Forgejo",
+        }
 
 if __name__ == "__main__":
     server = HTTPServer(("0.0.0.0", 4545), BoardHandler)
