@@ -3,18 +3,39 @@
 This file is the shared memory for all Nocturne subagents.
 Agents MUST read this before starting work and update it when done.
 
+## CRITICAL: How to Avoid Conflicts
+
+**SHARED FILES (only one agent modifies at a time):**
+- `CMakeLists.txt` — Use the LOCK below. Add YOUR source files only.
+- `src/main.cpp` — Use the LOCK below. Add YOUR #include and wiring only.
+
+**YOUR FILES (safe to create freely):**
+- `include/nocturne/your_feature.h` — your header
+- `src/core/your_feature.cpp` — your implementation
+- `tests/test_your_feature.cpp` — your tests
+
+**RULE: Never modify another agent's files. Only touch YOUR files + shared files via the lock.**
+
+## File Lock Protocol
+
+Before modifying CMakeLists.txt or src/main.cpp, you MUST:
+1. Check the lock in TICKETS.md
+2. If no one holds it, claim it
+3. Do your edits
+4. Release the lock
+
+If someone holds the lock, WAIT and retry later.
+
 ## Merge Order
 
-The following issues MUST be merged in this order (dependency chain):
-
-### Phase 1 (Foundation)
-1. **#1** CLI & Build System — foundation for everything
-2. **#2** Zero-Copy StreamReader — needed by #6, #8, #11
-3. **#3** Hashing Engine — needed by #5, #14
-4. **#4** Concurrent Directory Crawler — needed by scanner
+### Phase 1 (Foundation) ✅ DONE
+1. **#1** CLI & Build System ✅ PR #17
+2. **#2** Zero-Copy StreamReader ✅ PR #18
+3. **#3** Hashing Engine ✅ PR #19
+4. **#4** Concurrent Directory Crawler ✅ PR #20
 
 ### Phase 2 (Database)
-5. **#5** .ndb Binary Layout & Compiler — needs #3
+5. **#5** .ndb Binary Layout & Compiler ✅ PR #21
 6. **#6** Bloom Filter Lookup Engine — needs #2, #5
 7. **#7** Atomic RCU Swap — needs #6
 
@@ -35,87 +56,79 @@ The following issues MUST be merged in this order (dependency chain):
 
 ## Merge Queue
 
-Issues in the same tier can run in parallel. Merge must happen in this exact order:
-
-```
-TIER 1 (parallel):  #1 ✅  #2 ✅  #3 ✅  #4 ✅
-TIER 2 (parallel):  #5     #8     #11    #14   #16
-TIER 3 (parallel):  #6     #9     #10    #12   #13
-TIER 4 (serial):    #7     #15
-```
-
-Merge order within a tier does not matter, but ALL of the previous tier
-must be merged before the next tier starts.
+Tier 1 (DONE): #1 ✅ #2 ✅ #3 ✅ #4 ✅ #5 ✅ #11 ✅
+Tier 2 (NOW):  #6 #8 #14 #16
+Tier 3:        #7 #9 #10 #12 #13
+Tier 4:        #15
 
 ## Active Tickets
 
-| Issue | Status | Agent | Branch | PR |
-|-------|--------|-------|--------|----|
-| #1 | done | agent-1 | issue-1-cli-build | #17 |
-| #2 | done | agent-2 | issue-2-stream-reader | #18 |
-| #3 | done | agent-3 | issue-3-hashing-engine | #19 |
-| #4 | done | agent-4 | issue-4-dir-crawler | #20 |
-| #5 | claimed | agent-5 | issue-5-ndb-layout | — |
-| #6 | pending | — | — | — |
-| #7 | pending | — | — | — |
-| #8 | claimed | agent-8 | issue-8-pe32-parser | — |
-| #9 | pending | — | — | — |
-| #10 | pending | — | — | — |
-| #11 | claimed | agent-11 | issue-11-simd-matcher | — |
-| #12 | pending | — | — | — |
-| #13 | pending | — | — | — |
-| #14 | pending | — | — | — |
-| #15 | pending | — | — | — |
-| #16 | pending | — | — | — |
+| Issue | Status | Agent | Branch | PR | Files |
+|-------|--------|-------|--------|----|-------|
+| #1 | done | — | — | #17 | src/cli/* |
+| #2 | done | — | — | #18 | include/nocturne/stream_reader.h, src/core/stream_reader.cpp |
+| #3 | done | — | — | #19 | include/nocturne/hash_engine.h, src/core/hash_engine.cpp |
+| #4 | done | — | — | #20 | include/nocturne/dir_crawler.h, src/core/dir_crawler.cpp |
+| #5 | done | — | — | #21 | include/nocturne/ndb.h, src/db/ndb.cpp |
+| #11 | done | — | — | — | include/nocturne/simd_matcher.h, src/signatures/simd_matcher.cpp |
+| #6 | pending | — | — | — | include/nocturne/bloom_filter.h, src/db/bloom_filter.cpp |
+| #7 | pending | — | — | — | include/nocturne/rcu_swap.h, src/db/rcu_swap.cpp |
+| #8 | pending | — | — | — | include/nocturne/pe_parser.h, src/core/pe_parser.cpp |
+| #9 | pending | — | — | — | include/nocturne/authenticode.h, src/core/authenticode.cpp |
+| #10 | pending | — | — | — | tests/fuzz_harness.cpp |
+| #12 | pending | — | — | — | include/nocturne/yara_engine.h, src/signatures/yara_engine.cpp |
+| #13 | pending | — | — | — | include/nocturne/archive.h, src/core/archive.cpp |
+| #14 | pending | — | — | — | tools/corpus_ingest.cpp |
+| #15 | pending | — | — | — | tools/benchmark.cpp |
+| #16 | pending | — | — | — | src/tui/monitor.cpp |
+
+## Shared File Lock
+
+| File | Locked By | Since |
+|------|-----------|-------|
+| CMakeLists.txt | — | — |
+| src/main.cpp | — | — |
 
 ## Agent Rules
 
 ### Before Starting
-1. **Read TICKETS.md before starting.** Check if your dependencies are merged.
-2. **Rebase from master FIRST:**
-   ```bash
-   git checkout master && git pull origin master
-   git checkout -b issue-N-descriptive-name
-   ```
-   If your branch already exists:
-   ```bash
-   git checkout issue-N-descriptive-name
-   git rebase master
-   ```
-3. **Claim your issue** by updating Status to `claimed` with your agent ID.
+1. Read TICKETS.md. Check dependencies are merged.
+2. `git checkout master && git pull origin master`
+3. `git checkout -b issue-N-descriptive-name`
+4. Claim your issue and lock shared files in TICKETS.md.
 
 ### During Work
-4. **Work on the branch** — do NOT push to master directly.
-5. **Commit frequently** with descriptive messages.
+5. ONLY modify YOUR files (see Files column above).
+6. For shared files (CMakeLists.txt, main.cpp):
+   - Claim the lock in TICKETS.md
+   - Make your edits
+   - Release the lock
+7. Commit with descriptive messages.
 
 ### Before PR
-6. **Rebase again before pushing:**
-   ```bash
-   git fetch origin
-   git rebase origin/master
-   ```
-   Fix any conflicts, then:
-   ```bash
-   git push origin issue-N-descriptive-name --force-with-lease
-   ```
+8. `git fetch origin && git rebase origin/master`
+9. Fix conflicts if any (re-read TICKETS.md for shared file state)
+10. `git push origin issue-N-branch --force-with-lease`
 
 ### After PR
-7. **Create a PR** on Forgejo requesting merge to master.
-8. **Update TICKETS.md** with your PR number.
-9. **Wait for merge** before starting dependent work.
-10. **If blocked**, update Status to `blocked` with reason.
-
-### Forgejo API
+11. Create PR via Forgejo API:
 ```bash
-# Create PR
 curl -X POST -H "Authorization: token 4d8ccdf1cc9c3e4df12a00b4475f91eea2afde46" \
   -H "Content-Type: application/json" \
   http://localhost:3000/api/v1/repos/kornelhajto/nocturne/pulls \
   -d '{"title":"feat: description (#N)","body":"Closes #N\n\n...","head":"issue-N-branch","base":"master"}'
-
-# Merge PR (done by orchestrator)
-curl -X POST -H "Authorization: token 4d8ccdf1cc9c3e4df12a00b4475f91eea2afde46" \
-  -H "Content-Type: application/json" \
-  http://localhost:3000/api/v1/repos/kornelhajto/nocturne/pulls/NUMBER/merge \
-  -d '{"Do":"merge"}'
 ```
+12. Close the issue:
+```bash
+curl -X PATCH -H "Authorization: token 4d8ccdf1cc9c3e4df12a00b4475f91eea2afde46" \
+  -H "Content-Type: application/json" \
+  http://localhost:3000/api/v1/repos/kornelhajto/nocturne/issues/N \
+  -d '{"state":"closed"}'
+```
+13. Update TICKETS.md with PR number and mark done.
+14. Release any locks you hold.
+
+### Merge Protocol
+- Orchestrator merges PRs in tier order.
+- After merge, orchestrator updates TICKETS.md.
+- Next tier agents can start once all previous tier deps are merged.
