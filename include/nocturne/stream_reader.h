@@ -1,14 +1,26 @@
 #pragma once
 
+#include "nocturne/platform.h"
+
 #include <cstdint>
 #include <cstddef>
 #include <span>
 #include <stdexcept>
 #include <string_view>
-#include <sys/mman.h>
-#include <sys/stat.h>
-#include <fcntl.h>
-#include <unistd.h>
+
+// Platform-specific includes
+#ifdef NOCTURNE_PLATFORM_WINDOWS
+    #ifndef WIN32_LEAN_AND_MEAN
+        #define WIN32_LEAN_AND_MEAN
+    #endif
+    #include <windows.h>
+    #include <io.h>
+#else
+    #include <sys/mman.h>
+    #include <sys/stat.h>
+    #include <fcntl.h>
+    #include <unistd.h>
+#endif
 
 namespace nocturne {
 
@@ -50,7 +62,13 @@ public:
 private:
     void* data_ = nullptr;
     std::size_t size_ = 0;
+
+#ifdef NOCTURNE_PLATFORM_WINDOWS
+    HANDLE file_handle_ = INVALID_HANDLE_VALUE;
+    HANDLE mapping_handle_ = nullptr;
+#else
     int fd_ = -1;
+#endif
 
     void cleanup() noexcept;
 };
