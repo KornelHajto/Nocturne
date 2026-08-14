@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nocturne — Agent Board</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0a0a0f; color: #e0e0e0; min-height: 100vh; }
+  
+  .header { background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); padding: 24px 32px; border-bottom: 2px solid #0f3460; }
+  .header h1 { font-size: 28px; font-weight: 700; color: #e94560; letter-spacing: 2px; }
+  .header .subtitle { color: #888; margin-top: 4px; font-size: 14px; }
+  
+  .board { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; padding: 24px 32px; max-width: 1400px; margin: 0 auto; }
+  
+  .column { background: #111118; border-radius: 12px; padding: 16px; border: 1px solid #222; }
+  .column h2 { font-size: 14px; text-transform: uppercase; letter-spacing: 1.5px; color: #888; margin-bottom: 16px; padding-bottom: 8px; border-bottom: 1px solid #333; }
+  .column.pending h2 { color: #f39c12; }
+  .column.in-progress h2 { color: #3498db; }
+  .column.review h2 { color: #9b59b6; }
+  .column.done h2 { color: #2ecc71; }
+  
+  .ticket { background: #1a1a24; border-radius: 8px; padding: 14px; margin-bottom: 10px; border-left: 4px solid #333; transition: transform 0.15s; cursor: default; }
+  .ticket:hover { transform: translateX(4px); }
+  .ticket.phase1 { border-left-color: #2ecc71; }
+  .ticket.phase2 { border-left-color: #3498db; }
+  .ticket.phase3 { border-left-color: #9b59b6; }
+  .ticket.phase4 { border-left-color: #e94560; }
+  
+  .ticket .id { font-weight: 700; color: #e94560; font-size: 13px; }
+  .ticket .title { font-size: 14px; margin: 6px 0; color: #ddd; }
+  .ticket .meta { font-size: 11px; color: #666; display: flex; gap: 12px; margin-top: 8px; }
+  .ticket .meta .agent { color: #3498db; }
+  .ticket .meta .pr { color: #2ecc71; }
+  .ticket .meta .files { color: #f39c12; }
+  
+  .team { display: grid; grid-template-columns: repeat(7, 1fr); gap: 12px; padding: 0 32px 24px; max-width: 1400px; margin: 0 auto; }
+  .agent-card { background: #111118; border-radius: 10px; padding: 14px; text-align: center; border: 1px solid #222; }
+  .agent-card .avatar { width: 48px; height: 48px; border-radius: 50%; margin: 0 auto 8px; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; }
+  .agent-card .name { font-size: 12px; font-weight: 600; color: #ddd; }
+  .agent-card .role { font-size: 10px; color: #888; margin-top: 2px; }
+  .agent-card .status { font-size: 10px; margin-top: 6px; padding: 2px 8px; border-radius: 10px; display: inline-block; }
+  .agent-card .status.idle { background: #222; color: #666; }
+  .agent-card .status.working { background: #1a3a1a; color: #2ecc71; }
+  
+  .eva .avatar { background: linear-gradient(135deg, #e94560, #c23152); }
+  .shade .avatar { background: linear-gradient(135deg, #3498db, #2980b9); }
+  .wraith .avatar { background: linear-gradient(135deg, #9b59b6, #8e44ad); }
+  .phantom .avatar { background: linear-gradient(135deg, #1abc9c, #16a085); }
+  .specter .avatar { background: linear-gradient(135deg, #f39c12, #e67e22); }
+  .echo .avatar { background: linear-gradient(135deg, #e74c3c, #c0392b); }
+  .cipher .avatar { background: linear-gradient(135deg, #2ecc71, #27ae60); }
+  
+  .stats { display: flex; gap: 24px; padding: 16px 32px; max-width: 1400px; margin: 0 auto; }
+  .stat { background: #111118; border-radius: 8px; padding: 12px 20px; border: 1px solid #222; }
+  .stat .label { font-size: 11px; color: #666; text-transform: uppercase; letter-spacing: 1px; }
+  .stat .value { font-size: 24px; font-weight: 700; color: #e94560; margin-top: 4px; }
+  .stat .value.green { color: #2ecc71; }
+  .stat .value.blue { color: #3498db; }
+  .stat .value.yellow { color: #f39c12; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🌙 NOCTURNE</h1>
+  <div class="subtitle">Agent Coordination Board — Real-time project status</div>
+</div>
+
+<div class="stats">
+  <div class="stat"><div class="label">Total Issues</div><div class="value">16</div></div>
+  <div class="stat"><div class="label">Done</div><div class="value green" id="done-count">10</div></div>
+  <div class="stat"><div class="label">In Progress</div><div class="value blue" id="wip-count">3</div></div>
+  <div class="stat"><div class="label">Pending</div><div class="value yellow" id="pending-count">3</div></div>
+  <div class="stat"><div class="label">Agents</div><div class="value">7</div></div>
+</div>
+
+<h2 style="padding: 16px 32px 8px; color: #888; font-size: 12px; text-transform: uppercase; letter-spacing: 2px;">TEAM</h2>
+<div class="team">
+  <div class="agent-card eva">
+    <div class="avatar">E</div>
+    <div class="name">EVA</div>
+    <div class="role">Orchestrator</div>
+    <div class="status idle">idle</div>
+  </div>
+  <div class="agent-card shade">
+    <div class="avatar">S</div>
+    <div class="name">Shade</div>
+    <div class="role">Code Builder</div>
+    <div class="status working">building #7</div>
+  </div>
+  <div class="agent-card wraith">
+    <div class="avatar">W</div>
+    <div class="name">Wraith</div>
+    <div class="role">Merge Agent</div>
+    <div class="status idle">idle</div>
+  </div>
+  <div class="agent-card phantom">
+    <div class="avatar">P</div>
+    <div class="name">Phantom</div>
+    <div class="role">Code Reviewer</div>
+    <div class="status idle">idle</div>
+  </div>
+  <div class="agent-card specter">
+    <div class="avatar">Sp</div>
+    <div class="name">Specter</div>
+    <div class="role">Test Runner</div>
+    <div class="status working">testing #9</div>
+  </div>
+  <div class="agent-card echo">
+    <div class="avatar">Ec</div>
+    <div class="name">Echo</div>
+    <div class="role">Doc Writer</div>
+    <div class="status idle">idle</div>
+  </div>
+  <div class="agent-card cipher">
+    <div class="avatar">C</div>
+    <div class="name">Cipher</div>
+    <div class="role">Security Scanner</div>
+    <div class="status idle">idle</div>
+  </div>
+</div>
+
+<h2 style="padding: 16px 32px 8px; color: #888; font-size: 12px; text-transform: uppercase; letter-spacing: 2px;">BOARD</h2>
+<div class="board">
+  <div class="column pending">
+    <h2>📋 Pending</h2>
+    <div class="ticket phase3">
+      <div class="id">#10</div>
+      <div class="title">Fuzzing Harness</div>
+      <div class="meta"><span class="files">tests/fuzz_harness.cpp</span></div>
+    </div>
+    <div class="ticket phase3">
+      <div class="id">#13</div>
+      <div class="title">Archive Unwrapping</div>
+      <div class="meta"><span class="files">archive.h, archive.cpp</span></div>
+    </div>
+    <div class="ticket phase4">
+      <div class="id">#15</div>
+      <div class="title">Differential Benchmarking</div>
+      <div class="meta"><span class="files">tools/benchmark.cpp</span></div>
+    </div>
+  </div>
+  
+  <div class="column in-progress">
+    <h2>🔨 In Progress</h2>
+    <div class="ticket phase3">
+      <div class="id">#7</div>
+      <div class="title">Atomic RCU Swap</div>
+      <div class="meta"><span class="agent">Shade</span><span class="files">rcu_swap.h, rcu_swap.cpp</span></div>
+    </div>
+    <div class="ticket phase3">
+      <div class="id">#9</div>
+      <div class="title">Authenticode Extraction</div>
+      <div class="meta"><span class="agent">Specter</span><span class="files">authenticode.h, authenticode.cpp</span></div>
+    </div>
+    <div class="ticket phase3">
+      <div class="id">#12</div>
+      <div class="title">YARA Integration</div>
+      <div class="meta"><span class="agent">Phantom</span><span class="files">yara_engine.h, yara_engine.cpp</span></div>
+    </div>
+  </div>
+  
+  <div class="column review">
+    <h2>👀 Review</h2>
+    <div class="ticket phase2">
+      <div class="id">#16</div>
+      <div class="title">Terminal UI Monitor</div>
+      <div class="meta"><span class="pr">PR #25</span><span class="files">merged ✅</span></div>
+    </div>
+  </div>
+  
+  <div class="column done">
+    <h2>✅ Done</h2>
+    <div class="ticket phase1">
+      <div class="id">#1</div>
+      <div class="title">CLI & Build System</div>
+      <div class="meta"><span class="pr">PR #17</span></div>
+    </div>
+    <div class="ticket phase1">
+      <div class="id">#2</div>
+      <div class="title">StreamReader (mmap)</div>
+      <div class="meta"><span class="pr">PR #18</span></div>
+    </div>
+    <div class="ticket phase1">
+      <div class="id">#3</div>
+      <div class="title">Hashing Engine</div>
+      <div class="meta"><span class="pr">PR #19</span></div>
+    </div>
+    <div class="ticket phase1">
+      <div class="id">#4</div>
+      <div class="title">Dir Crawler</div>
+      <div class="meta"><span class="pr">PR #20</span></div>
+    </div>
+    <div class="ticket phase2">
+      <div class="id">#5</div>
+      <div class="title">NDB Database</div>
+      <div class="meta"><span class="pr">PR #21</span></div>
+    </div>
+    <div class="ticket phase2">
+      <div class="id">#6</div>
+      <div class="title">Bloom Filter</div>
+      <div class="meta"><span class="pr">PR #22</span></div>
+    </div>
+    <div class="ticket phase3">
+      <div class="id">#8</div>
+      <div class="title">PE32 Parser</div>
+      <div class="meta"><span class="pr">PR #24</span></div>
+    </div>
+    <div class="ticket phase1">
+      <div class="id">#11</div>
+      <div class="title">SIMD Matcher</div>
+      <div class="meta"><span class="pr">merged</span></div>
+    </div>
+    <div class="ticket phase4">
+      <div class="id">#14</div>
+      <div class="title">Corpus Ingest</div>
+      <div class="meta"><span class="pr">PR #23</span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Auto-refresh every 30 seconds
+setTimeout(() => location.reload(), 30000);
+</script>
+</body>
+</html>
