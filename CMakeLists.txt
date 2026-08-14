@@ -17,7 +17,9 @@ add_executable(nocturne
     src/core/hash_engine.cpp
     src/core/dir_crawler.cpp
     src/core/stream_reader.cpp
+    src/core/pe_parser.cpp
     src/db/ndb.cpp
+    src/db/bloom_filter.cpp
     src/signatures/simd_matcher.cpp
 )
 
@@ -34,6 +36,17 @@ check_cxx_compiler_flag("-mavx2" HAS_AVX2)
 if(HAS_AVX2)
     target_compile_options(nocturne PRIVATE -mavx2)
 endif()
+
+# ── corpus_ingest tool ─────────────────────────────────────────
+add_executable(corpus_ingest
+    tools/corpus_ingest.cpp
+    src/core/hash_engine.cpp
+    src/core/dir_crawler.cpp
+    src/core/stream_reader.cpp
+    src/db/ndb.cpp
+)
+target_include_directories(corpus_ingest PRIVATE include)
+target_link_libraries(corpus_ingest PRIVATE Threads::Threads)
 
 # ── Tests ──────────────────────────────────────────────────────
 option(NOCTURNE_BUILD_TESTS "Build test suite" OFF)
