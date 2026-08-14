@@ -71,6 +71,11 @@ public:
         return error_;
     }
 
+    /// Get all error messages from the last load_directory() call.
+    [[nodiscard]] const std::vector<std::string>& errors() const noexcept {
+        return errors_;
+    }
+
     /// Check if any rules are loaded.
     [[nodiscard]] bool has_rules() const noexcept {
         return total_rule_count() > 0;
@@ -80,6 +85,7 @@ private:
     std::vector<YaraEngine> engines_;      ///< One engine per loaded file
     std::vector<YaraFile> files_;          ///< Metadata per loaded file
     std::string error_;                    ///< Last error message
+    std::vector<std::string> errors_;      ///< All error messages from load_directory()
 
     /// Derive a category name from a .yar filename.
     static std::string category_from_path(const std::filesystem::path& path);

@@ -31,6 +31,7 @@ bool YaraLoader::load_directory(const std::filesystem::path& dir) {
     }
 
     bool any_loaded = false;
+    errors_.clear();
 
     // Recursively find all .yar and .yara files.
     for (const auto& entry :
@@ -57,6 +58,12 @@ bool YaraLoader::load_directory(const std::filesystem::path& dir) {
 bool YaraLoader::load_file(const std::filesystem::path& file) {
     if (!std::filesystem::exists(file)) {
         error_ = "File does not exist: " + file.string();
+        errors_.push_back(error_);
+        YaraFile meta;
+        meta.path = file;
+        meta.category = category_from_path(file);
+        meta.loaded = false;
+        files_.push_back(std::move(meta));
         return false;
     }
 
@@ -64,6 +71,12 @@ bool YaraLoader::load_file(const std::filesystem::path& file) {
     std::ifstream ifs(file, std::ios::binary);
     if (!ifs.is_open()) {
         error_ = "Cannot open file: " + file.string();
+        errors_.push_back(error_);
+        YaraFile meta;
+        meta.path = file;
+        meta.category = category_from_path(file);
+        meta.loaded = false;
+        files_.push_back(std::move(meta));
         return false;
     }
 
@@ -73,6 +86,12 @@ bool YaraLoader::load_file(const std::filesystem::path& file) {
 
     if (content.empty()) {
         error_ = "File is empty: " + file.string();
+        errors_.push_back(error_);
+        YaraFile meta;
+        meta.path = file;
+        meta.category = category_from_path(file);
+        meta.loaded = false;
+        files_.push_back(std::move(meta));
         return false;
     }
 
@@ -80,6 +99,12 @@ bool YaraLoader::load_file(const std::filesystem::path& file) {
     YaraEngine engine;
     if (!engine.parse(content)) {
         error_ = "Parse error in " + file.string() + ": " + engine.error();
+        errors_.push_back(error_);
+        YaraFile meta;
+        meta.path = file;
+        meta.category = category_from_path(file);
+        meta.loaded = false;
+        files_.push_back(std::move(meta));
         return false;
     }
 
