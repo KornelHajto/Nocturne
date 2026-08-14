@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cassert>
 #include <cctype>
+#include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <stdexcept>
@@ -43,6 +44,8 @@ XvirusLoader::XvirusLoader(const std::string& db_dir) {
     const auto vl_path = fs::path(db_dir) / "viruslist.db";
     if (fs::is_regular_file(vl_path)) {
         load_hash_list(vl_path.string(), virus_hashes_);
+    } else {
+        // XvirusLoader: viruslist.db not found; engine will run with zero signatures
     }
 
     const auto dl_path = fs::path(db_dir) / "dailylist.db";
@@ -60,32 +63,38 @@ XvirusLoader::XvirusLoader(const std::string& db_dir) {
     //    m ≈ -n * ln(p) / (ln(2)^2), k = (m/n) * ln(2)
     //    For ~2M hashes at 1% FP:  m ≈ 19.2M bits ≈ 2.4MB, k ≈ 7
     const std::size_t n = virus_hashes_.size();
-    const double p = 0.01;
-    const double ln2 = 0.69314718056;
-    const std::size_t m_bits = static_cast<std::size_t>(
-        -static_cast<double>(n) * std::log(p) / (ln2 * ln2));
-    const std::size_t m_bytes = (m_bits + 7) / 8;
-    const auto k = static_cast<std::uint32_t>(
-        std::max(1.0, static_cast<double>(m_bytes * 8) / n * ln2));
+    if (n > 0) {
+        const double p = 0.01;
+        const double ln2 = 0.69314718056;
+        const std::size_t m_bits = static_cast<std::size_t>(
+            -static_cast<double>(n) * std::log(p) / (ln2 * ln2));
+        const std::size_t m_bytes = (m_bits + 7) / 8;
+        const auto k = static_cast<std::uint32_t>(
+            std::max(1.0, static_cast<double>(m_bytes * 8) / n * ln2));
 
-    bloom_filter_ = std::make_unique<BloomFilter>(
-        std::max<std::size_t>(m_bytes, 1024 * 1024), k);
+        bloom_filter_ = std::make_unique<BloomFilter>(
+            std::max<std::size_t>(m_bytes, 1024 * 1024), k);
 
-    for (const auto& hash : virus_hashes_) {
-        bloom_filter_->insert(std::span<const std::uint8_t>(
-            reinterpret_cast<const std::uint8_t*>(hash.data()), hash.size()));
+        for (const auto& hash : virus_hashes_) {
+            bloom_filter_->insert(std::span<const std::uint8_t>(
+                reinterpret_cast<const std::uint8_t*>(hash.data()), hash.size()));
+        }
     }
 
     // 4. Load heuristic hex-pattern signatures.
     const auto he_path = fs::path(db_dir) / "heurlist.db";
     if (fs::is_regular_file(he_path)) {
         load_heuristics(he_path.string());
+    } else {
+        // XvirusLoader: heurlist.db not found; heuristic detection disabled
     }
 
     // 5. Load vendor detection list.
     const auto mv_path = fs::path(db_dir) / "malvendor.db";
     if (fs::is_regular_file(mv_path)) {
         load_vendors(mv_path.string());
+    } else {
+        // XvirusLoader: malvendor.db not found; vendor detection disabled
     }
 }
 
