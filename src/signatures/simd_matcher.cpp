@@ -1,18 +1,28 @@
 #include "nocturne/simd_matcher.h"
+#include "nocturne/platform.h"
 
 #include <algorithm>
 #include <cstring>
 
-#if defined(__SSE2__) || defined(__AVX2__)
-#include <cpuid.h>
-#endif
-
-#ifdef __SSE2__
-#include <emmintrin.h>
-#endif
-
-#ifdef __AVX2__
-#include <immintrin.h>
+// ============================================================================
+// Platform-specific SIMD includes
+// ============================================================================
+#ifdef NOCTURNE_COMPILER_MSVC
+    #ifdef NOCTURNE_HAS_AVX2
+        #include <immintrin.h>
+    #elif defined(NOCTURNE_HAS_SSE2)
+        #include <emmintrin.h>
+    #endif
+#else
+    #if defined(__SSE2__) || defined(__AVX2__)
+        #include <cpuid.h>
+    #endif
+    #ifdef __SSE2__
+        #include <emmintrin.h>
+    #endif
+    #ifdef __AVX2__
+        #include <immintrin.h>
+    #endif
 #endif
 
 namespace nocturne {
@@ -20,23 +30,33 @@ namespace nocturne {
 // ============================================================================
 // CPU feature detection
 // ============================================================================
-
 namespace {
 
 SimdMatcher::CpuFeatures detect_cpu_features() {
     SimdMatcher::CpuFeatures f;
 
-#if defined(__AVX2__)
+#if defined(NOCTURNE_HAS_AVX2)
     f.sse2 = true;
     f.avx2 = true;
-    // Runtime check: verify the CPU actually supports AVX2.
+
+    #ifdef NOCTURNE_COMPILER_MSVC
+    // MSVC: use __cpuidex for AVX2 detection
+    int info[4]{};
+    __cpuidex(info, 7, 0);
+    if (!(info[1] & (1 << 5))) {  // EBX bit 5 = AVX2
+        f.avx2 = false;
+    }
+    #else
+    // GCC/Clang: use __get_cpuid_count
     unsigned int eax, ebx, ecx, edx;
     if (__get_cpuid_count(7, 0, &eax, &ebx, &ecx, &edx)) {
         if (!(ebx & (1u << 5))) {  // EBX bit 5 = AVX2
             f.avx2 = false;
         }
     }
-#elif defined(__SSE2__)
+    #endif
+
+#elif defined(NOCTURNE_HAS_SSE2)
     f.sse2 = true;
 #endif
 
@@ -53,7 +73,6 @@ const SimdMatcher::CpuFeatures& SimdMatcher::cpu_features() {
 // ============================================================================
 // Scalar fallback
 // ============================================================================
-
 namespace {
 
 /// Byte-by-byte search. Guaranteed portable, no SIMD required.
@@ -86,8 +105,19 @@ scalar_find(std::span<const uint8_t> haystack,
 // SSE2 path
 // ============================================================================
 
-#ifdef __SSE2__
+#ifdef NOCTURNE_HAS_SSE2
 namespace {
+
+// Portable count-trailing-zeros (works on GCC, Clang, and MSVC)
+inline unsigned ctz32(uint32_t x) {
+#ifdef NOCTURNE_COMPILER_MSVC
+    unsigned long index;
+    _BitScanForward(&index, x);
+    return static_cast<unsigned>(index);
+#else
+    return static_cast<unsigned>(__builtin_ctz(x));
+#endif
+}
 
 std::optional<std::size_t>
 sse2_find(std::span<const uint8_t> haystack,
@@ -118,7 +148,7 @@ sse2_find(std::span<const uint8_t> haystack,
         uint32_t mask = static_cast<uint32_t>(_mm_movemask_epi8(cmp));
 
         while (mask != 0) {
-            unsigned bit = __builtin_ctz(mask);
+            unsigned bit = ctz32(mask);
             std::size_t offset = i * 16 + bit;
 
             // Bounds check.
@@ -144,13 +174,13 @@ sse2_find(std::span<const uint8_t> haystack,
 }
 
 }  // namespace
-#endif
+#endif  // NOCTURNE_HAS_SSE2
 
 // ============================================================================
 // AVX2 path
 // ============================================================================
 
-#ifdef __AVX2__
+#ifdef NOCTURNE_HAS_AVX2
 namespace {
 
 std::optional<std::size_t>
@@ -180,7 +210,7 @@ avx2_find(std::span<const uint8_t> haystack,
         uint32_t mask = static_cast<uint32_t>(_mm256_movemask_epi8(cmp));
 
         while (mask != 0) {
-            unsigned bit = __builtin_ctz(mask);
+            unsigned bit = ctz32(mask);
             std::size_t offset = i * 32 + bit;
 
             if (offset + n_len > h_len) {
@@ -204,7 +234,7 @@ avx2_find(std::span<const uint8_t> haystack,
 }
 
 }  // namespace
-#endif
+#endif  // NOCTURNE_HAS_AVX2
 
 // ============================================================================
 // Public API — runtime dispatch
@@ -215,13 +245,13 @@ SimdMatcher::find_pattern(std::span<const uint8_t> haystack,
                           std::span<const uint8_t> needle) {
     const auto& features = cpu_features();
 
-#if defined(__AVX2__)
+#if defined(NOCTURNE_HAS_AVX2)
     if (features.avx2) {
         return avx2_find(haystack, needle);
     }
 #endif
 
-#if defined(__SSE2__)
+#if defined(NOCTURNE_HAS_SSE2)
     if (features.sse2) {
         return sse2_find(haystack, needle);
     }
