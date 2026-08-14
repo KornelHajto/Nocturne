@@ -1,0 +1,18 @@
+version: "3.8"
+
+services:
+  act-runner:
+    image: gitea/act_runner:v0.2.6
+    container_name: nocturne-runner
+    restart: unless-stopped
+    environment:
+      GITEA_INSTANCE_URL: "http://host.docker.internal:3000"
+      GITEA_RUNNER_REGISTRATION_TOKEN: "p9b2F8LCGzx4JWeNTE8co2ZLcFUgzdM8t_UUsth6EE9"
+      GITEA_RUNNER_NAME: "nocturne-ci"
+      GITEA_RUNNER_LABELS: "ubuntu-latest:docker://catthehacker/ubuntu:act-latest,ubuntu-22.04:docker://catthehacker/ubuntu:act-latest"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /home/alexanderh/nocturne:/home/alexanderh/nocturne
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    network_mode: host

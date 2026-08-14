@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Debug
+
+      - name: Build
+        run: cmake --build build --parallel $(nproc)
+
+      - name: Verify binary exists
+        run: test -x build/nocturne
+
+      - name: Test --help
+        run: ./build/nocturne --help
+
+      - name: Test --version
+        run: ./build/nocturne --version
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure (with tests)
+        run: cmake -B build-test -DCMAKE_BUILD_TYPE=Debug -DNOCTURNE_BUILD_TESTS=ON
+
+      - name: Build tests
+        run: cmake --build build-test --parallel $(nproc)
+
+      - name: Run test suite
+        run: ./build-test/nocturne_tests
+
+  sanitize:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure (Debug with sanitizers)
+        run: cmake -B build-san -DCMAKE_BUILD_TYPE=Debug
+
+      - name: Build
+        run: cmake --build build-san --parallel $(nproc)
+
+      - name: Run with sanitizers
+        run: |
+          ./build-san/nocturne --help
+          ./build-san/nocturne --version
+          ./build-san/nocturne --scan /tmp

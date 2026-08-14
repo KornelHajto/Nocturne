@@ -9,9 +9,39 @@ if(CMAKE_BUILD_TYPE STREQUAL "Debug")
     add_link_options(-fsanitize=address -fsanitize=undefined)
 endif()
 
+find_package(Threads REQUIRED)
+
 add_executable(nocturne
     src/main.cpp
     src/cli/arg_parser.cpp
+    src/core/dir_crawler.cpp
 )
 
 target_include_directories(nocturne PRIVATE include)
+target_link_libraries(nocturne PRIVATE Threads::Threads)
+
+# ── Tests ──────────────────────────────────────────────────────
+option(NOCTURNE_BUILD_TESTS "Build test suite" OFF)
+if(NOCTURNE_BUILD_TESTS)
+    include(FetchContent)
+    FetchContent_Declare(
+        googletest
+        URL https://github.com/google/googletest/archive/refs/tags/v1.15.2.tar.gz
+    )
+    set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
+    FetchContent_MakeAvailable(googletest)
+
+    enable_testing()
+
+    add_executable(nocturne_tests
+        tests/test_version.cpp
+        tests/test_arg_parser.cpp
+        src/cli/arg_parser.cpp
+    )
+    target_include_directories(nocturne_tests PRIVATE include src/cli)
+
+    target_link_libraries(nocturne_tests PRIVATE GTest::gtest_main Threads::Threads)
+
+    include(GoogleTest)
+    gtest_discover_tests(nocturne_tests)
+endif()

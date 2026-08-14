@@ -27,8 +27,8 @@ int main(int argc, char* argv[]) {
     }
 
     if (opts.version) {
-        std::printf("nocturne %d.%d.%d\n", NECTURNE_VERSION_MAJOR, NECTURNE_VERSION_MINOR,
-                    NECTURNE_VERSION_PATCH);
+        std::printf("nocturne %d.%d.%d\n", NOCTURNE_VERSION_MAJOR, NOCTURNE_VERSION_MINOR,
+                    NOCTURNE_VERSION_PATCH);
         return 0;
     }
 
