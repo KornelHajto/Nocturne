@@ -9,9 +9,13 @@ if(CMAKE_BUILD_TYPE STREQUAL "Debug")
     add_link_options(-fsanitize=address -fsanitize=undefined)
 endif()
 
+find_package(Threads REQUIRED)
+
 add_executable(nocturne
     src/main.cpp
     src/cli/arg_parser.cpp
+    src/core/dir_crawler.cpp
 )
 
 target_include_directories(nocturne PRIVATE include)
+target_link_libraries(nocturne PRIVATE Threads::Threads)
