@@ -16,7 +16,7 @@ Each agent has their own Forgejo account. ALL git operations use their credentia
 
 ```bash
 # Replace AGENT and PASSWORD with your credentials
-git clone http://AGENT:PASSWORD@localhost:3000/kornelhajto/nocturne.git /tmp/nocturne-AGENT
+git clone http://AGENT:PASSWORD@localhost:3333/kornelhajto/nocturne.git /tmp/nocturne-AGENT
 cd /tmp/nocturne-AGENT
 
 # Set YOUR identity

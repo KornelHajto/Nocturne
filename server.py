@@ -12,7 +12,7 @@ from urllib.parse import urlparse
 import urllib.request
 
 # ── Config ────────────────────────────────────────────────────
-FORGEJO_URL = "http://localhost:3000"
+FORGEJO_URL = "http://localhost:3333"
 FORGEJO_TOKEN = "4d8ccdf1cc9c3e4df12a00b4475f91eea2afde46"
 REPO = "kornelhajto/nocturne"
 DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".board-data")
@@ -32,11 +32,11 @@ AGENTS = {
 
 # Clone URLs with credentials for each agent
 CLONE_URLS = {
-    "shade": "http://shade:nocturne-shade-2024@localhost:3000/kornelhajto/nocturne.git",
-    "phantom": "http://phantom:nocturne-phantom-2024@localhost:3000/kornelhajto/nocturne.git",
-    "specter": "http://specter:nocturne-specter-2024@localhost:3000/kornelhajto/nocturne.git",
-    "echo": "http://echo:nocturne-echo-2024@localhost:3000/kornelhajto/nocturne.git",
-    "wraith": "http://wraith:nocturne-wraith-2024@localhost:3000/kornelhajto/nocturne.git",
+    "shade": "http://shade:nocturne-shade-2024@localhost:3333/kornelhajto/nocturne.git",
+    "phantom": "http://phantom:nocturne-phantom-2024@localhost:3333/kornelhajto/nocturne.git",
+    "specter": "http://specter:nocturne-specter-2024@localhost:3333/kornelhajto/nocturne.git",
+    "echo": "http://echo:nocturne-echo-2024@localhost:3333/kornelhajto/nocturne.git",
+    "wraith": "http://wraith:nocturne-wraith-2024@localhost:3333/kornelhajto/nocturne.git",
 }
 
 # Git identity for each agent

@@ -8,7 +8,7 @@ import subprocess
 import urllib.request
 import threading
 
-FORGEJO_URL = "http://localhost:3000"
+FORGEJO_URL = "http://localhost:3333"
 FORGEJO_TOKEN = "4d8ccdf1cc9c3e4df12a00b4475f91eea2afde46"
 REPO = "kornelhajto/nocturne"
 BOARD_API = "http://localhost:4545"
@@ -17,9 +17,9 @@ STATE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".pipeline
 
 CODERS = ["shade", "phantom", "specter"]
 CODER_CREDENTIALS = {
-    "shade": {"clone": "http://shade:nocturne-shade-2024@localhost:3000/kornelhajto/nocturne.git", "name": "Shade", "email": "shade@nocturne.local"},
-    "phantom": {"clone": "http://phantom:nocturne-phantom-2024@localhost:3000/kornelhajto/nocturne.git", "name": "Phantom", "email": "phantom@nocturne.local"},
-    "specter": {"clone": "http://specter:nocturne-specter-2024@localhost:3000/kornelhajto/nocturne.git", "name": "Specter", "email": "specter@nocturne.local"},
+    "shade": {"clone": "http://shade:nocturne-shade-2024@localhost:3333/kornelhajto/nocturne.git", "name": "Shade", "email": "shade@nocturne.local"},
+    "phantom": {"clone": "http://phantom:nocturne-phantom-2024@localhost:3333/kornelhajto/nocturne.git", "name": "Phantom", "email": "phantom@nocturne.local"},
+    "specter": {"clone": "http://specter:nocturne-specter-2024@localhost:3333/kornelhajto/nocturne.git", "name": "Specter", "email": "specter@nocturne.local"},
 }
 
 def api_get(path):
@@ -247,10 +247,10 @@ Implement Issue #{issue_num}: {issue_title}
 
 Review PR #{pr_num}. Read tickets/ECHO_REVIEW_GUIDE.md first.
 
-1. Read PR diff: curl -H "Authorization: token {FORGEJO_TOKEN}" http://localhost:3000/api/v1/repos/kornelhajto/nocturne/pulls/{pr_num}/files
+1. Read PR diff: curl -H "Authorization: token {FORGEJO_TOKEN}" http://localhost:3333/api/v1/repos/kornelhajto/nocturne/pulls/{pr_num}/files
 2. Read changed files
 3. Check: correctness, memory safety, thread safety, error handling, style, performance
-4. If GOOD: curl -X POST -H "Authorization: token {FORGEJO_TOKEN}" -H "Content-Type: application/json" http://localhost:3000/api/v1/repos/kornelhajto/nocturne/issues/{pr_num}/comments -d '{{"body":"LGTM ✅ — Reviewed by Echo\\n\\n**Correctness**: pass\\n**Memory Safety**: pass\\n**Thread Safety**: pass\\n**Error Handling**: pass\\n**Style**: pass\\n**Performance**: pass"}}'
+4. If GOOD: curl -X POST -H "Authorization: token {FORGEJO_TOKEN}" -H "Content-Type: application/json" http://localhost:3333/api/v1/repos/kornelhajto/nocturne/issues/{pr_num}/comments -d '{{"body":"LGTM ✅ — Reviewed by Echo\\n\\n**Correctness**: pass\\n**Memory Safety**: pass\\n**Thread Safety**: pass\\n**Error Handling**: pass\\n**Style**: pass\\n**Performance**: pass"}}'
 5. If ISSUES: Add comment with what to fix"""
                             
                             print(f"  🟣 Launching Echo for PR #{pr_num}...")

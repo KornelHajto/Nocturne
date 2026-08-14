@@ -19,7 +19,7 @@ YOUR TASK: Review PR #{pr_number} on Forgejo.
 
 STEPS:
 1. Read the PR diff:
-   curl -H "Authorization: token {FORGEJO_TOKEN}" http://localhost:3000/api/v1/repos/kornelhajto/nocturne/pulls/{pr_number}/files
+   curl -H "Authorization: token {FORGEJO_TOKEN}" http://localhost:3333/api/v1/repos/kornelhajto/nocturne/pulls/{pr_number}/files
 
 2. Read the actual changed files to understand the code.
 
@@ -31,10 +31,10 @@ STEPS:
    - Bounds checking: No buffer overflows?
 
 4. If the code is GOOD:
-   curl -X POST -H "Authorization: token {FORGEJO_TOKEN}" -H "Content-Type: application/json" http://localhost:3000/api/v1/repos/kornelhajto/nocturne/issues/{pr_number}/comments -d '{{"body":"LGTM ✅ — Reviewed by Echo\\n\\nCode looks good. Correctness, style, and error handling all check out."}}'
+   curl -X POST -H "Authorization: token {FORGEJO_TOKEN}" -H "Content-Type: application/json" http://localhost:3333/api/v1/repos/kornelhajto/nocturne/issues/{pr_number}/comments -d '{{"body":"LGTM ✅ — Reviewed by Echo\\n\\nCode looks good. Correctness, style, and error handling all check out."}}'
 
 5. If there are ISSUES:
-   curl -X POST -H "Authorization: token {FORGEJO_TOKEN}" -H "Content-Type: application/json" http://localhost:3000/api/v1/repos/kornelhajto/nocturne/issues/{pr_number}/comments -d '{{"body":"Changes needed:\\n- Issue 1: ...\\n- Issue 2: ..."}}'
+   curl -X POST -H "Authorization: token {FORGEJO_TOKEN}" -H "Content-Type: application/json" http://localhost:3333/api/v1/repos/kornelhajto/nocturne/issues/{pr_number}/comments -d '{{"body":"Changes needed:\\n- Issue 1: ...\\n- Issue 2: ..."}}'
 
 6. Update your status when done:
    curl -X POST http://localhost:4545/api/agent/status -H 'Content-Type: application/json' -d '{{"agent":"echo","status":"idle"}}'
@@ -49,13 +49,13 @@ YOUR TASK: Merge PR #{pr_number} on Forgejo.
 
 STEPS:
 1. Verify the PR is approved (check for LGTM comment):
-   curl -H "Authorization: token {FORGEJO_TOKEN}" http://localhost:3000/api/v1/repos/kornelhajto/nocturne/issues/{pr_number}/comments
+   curl -H "Authorization: token {FORGEJO_TOKEN}" http://localhost:3333/api/v1/repos/kornelhajto/nocturne/issues/{pr_number}/comments
 
 2. Merge via Forgejo API:
-   curl -X POST -H "Authorization: token {FORGEJO_TOKEN}" -H "Content-Type: application/json" http://localhost:3000/api/v1/repos/kornelhajto/nocturne/pulls/{pr_number}/merge -d '{{"Do":"merge"}}'
+   curl -X POST -H "Authorization: token {FORGEJO_TOKEN}" -H "Content-Type: application/json" http://localhost:3333/api/v1/repos/kornelhajto/nocturne/pulls/{pr_number}/merge -d '{{"Do":"merge"}}'
 
 3. Close the issue:
-   curl -X PATCH -H "Authorization: token {FORGEJO_TOKEN}" -H "Content-Type: application/json" http://localhost:3000/api/v1/repos/kornelhajto/nocturne/issues/{pr_number} -d '{{"state":"closed"}}'
+   curl -X PATCH -H "Authorization: token {FORGEJO_TOKEN}" -H "Content-Type: application/json" http://localhost:3333/api/v1/repos/kornelhajto/nocturne/issues/{pr_number} -d '{{"state":"closed"}}'
 
 4. Update dashboard:
    curl -X POST http://localhost:4545/api/agent/status -H 'Content-Type: application/json' -d '{{"agent":"wraith","status":"idle"}}'

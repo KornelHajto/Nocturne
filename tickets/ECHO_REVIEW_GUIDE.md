@@ -99,7 +99,7 @@ Changes Requested ❌ — Reviewed by Echo
 ### Add Review Comment
 ```bash
 curl -X POST -H "Authorization: token TOKEN" -H "Content-Type: application/json" \
-  http://localhost:3000/api/v1/repos/kornelhajto/nocturne/issues/PR_NUMBER/comments \
+  http://localhost:3333/api/v1/repos/kornelhajto/nocturne/issues/PR_NUMBER/comments \
   -d '{"body": "YOUR_REVIEW"}'
 ```
 
