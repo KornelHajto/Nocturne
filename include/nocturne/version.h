@@ -1,0 +1,5 @@
+#pragma once
+
+#define NECTURNE_VERSION_MAJOR 0
+#define NECTURNE_VERSION_MINOR 1
+#define NECTURNE_VERSION_PATCH 0
