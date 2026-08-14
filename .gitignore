@@ -1,5 +1,6 @@
 build/
 build-*/
+build-test/
 *.o
 *.a
 *.so
@@ -7,4 +8,4 @@ build-*/
 .cache/
 compile_commands.json
 .ndb
-.runner
+.runner/
