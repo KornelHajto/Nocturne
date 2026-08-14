@@ -1,12 +1,9 @@
 #!/usr/bin/env python3
-"""Nocturne Pipeline — Automated PR workflow
-Watches for new PRs, triggers reviewer, then merger.
-Runs as a background service.
+"""Nocturne Pipeline — Fully Automated with Real Agent Launches
 
 FLOW:
-  PR opened → triggers Echo (reviewer)
-  Echo LGTM → triggers Wraith (merger)  
-  Wraith merges → DONE
+  Open issue → Coder implements → Creates PR
+  PR opened → Echo reviews → Wraith merges → DONE
 """
 
 import json
@@ -14,14 +11,24 @@ import os
 import time
 import subprocess
 import urllib.request
+import threading
 
 # ── Config ────────────────────────────────────────────────────
 FORGEJO_URL = "http://localhost:3000"
 FORGEJO_TOKEN = "4d8ccdf1cc9c3e4df12a00b4475f91eea2afde46"
 REPO = "kornelhajto/nocturne"
 BOARD_API = "http://localhost:4545"
+HERMES_DIR = os.path.expanduser("~/.hermes")
 POLL_INTERVAL = 30
 STATE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".pipeline-state.json")
+
+# ── Coders ────────────────────────────────────────────────────
+CODERS = ["shade", "phantom", "specter"]
+CODER_CREDENTIALS = {
+    "shade": {"clone": "http://shade:nocturne-shade-2024@localhost:3000/kornelhajto/nocturne.git", "name": "Shade", "email": "shade@nocturne.local"},
+    "phantom": {"clone": "http://phantom:nocturne-phantom-2024@localhost:3000/kornelhajto/nocturne.git", "name": "Phantom", "email": "phantom@nocturne.local"},
+    "specter": {"clone": "http://specter:nocturne-specter-2024@localhost:3000/kornelhajto/nocturne.git", "name": "Specter", "email": "specter@nocturne.local"},
+}
 
 # ── Forgejo API ───────────────────────────────────────────────
 def api_get(path):
@@ -76,104 +83,151 @@ def load_state():
     if os.path.exists(STATE_FILE):
         with open(STATE_FILE) as f:
             return json.load(f)
-    return {"processing": {}, "done": {}}
+    return {"assigned": {}, "reviewing": {}, "merging": {}, "done": {}}
 
 def save_state(state):
     with open(STATE_FILE, "w") as f:
         json.dump(state, f, indent=2)
 
-# ── LGTM Detection ────────────────────────────────────────────
-def check_lgtm(pr_number):
-    """Check if a PR has LGTM approval in issue comments."""
-    comments = api_get(f"/repos/{REPO}/issues/{pr_number}/comments")
-    if isinstance(comments, list):
-        for comment in comments:
-            body = comment.get("body", "")
-            if "lgtm" in body.lower():
-                return True, comment.get("user", {}).get("login", "unknown")
-    return False, None
-
-# ── Agent Actions ─────────────────────────────────────────────
-def trigger_reviewer(pr_number, pr_title):
-    """Trigger Echo to review a PR."""
-    print(f"  🟣 TRIGGERING Echo to review PR #{pr_number}...")
-    board_post("/api/agent/status", {"agent": "echo", "status": "reviewing", "task": f"PR #{pr_number}"})
-    board_post("/api/activity", {"message": f"Pipeline: Echo reviewing PR #{pr_number}", "agent": "eva"})
-    print(f"  ✅ Echo reviewing PR #{pr_number}: {pr_title[:50]}")
-
-def trigger_merger(pr_number, pr_title):
-    """Trigger Wraith to merge an approved PR."""
-    print(f"  🔴 TRIGGERING Wraith to merge PR #{pr_number}...")
-    board_post("/api/agent/status", {"agent": "wraith", "status": "merging", "task": f"PR #{pr_number}"})
-    board_post("/api/activity", {"message": f"Pipeline: Wraith merging PR #{pr_number}", "agent": "eva"})
-    
-    # Merge via Forgejo API
-    result = api_post(f"/repos/{REPO}/pulls/{pr_number}/merge", {"Do": "merge"})
-    
-    if "message" in result and "error" in str(result.get("message", "")):
-        # Try local merge if API fails
-        print(f"  ⚠️ API merge failed, trying local merge...")
+# ── Agent Launchers ───────────────────────────────────────────
+def launch_agent_async(prompt, agent_name):
+    """Launch an agent in background using hermes delegate."""
+    def run():
         try:
-            # Fetch and merge locally
-            subprocess.run(["git", "fetch", "origin"], cwd="/home/alexanderh/nocturne", capture_output=True)
-            pr_data = api_get(f"/repos/{REPO}/pulls/{pr_number}")
-            branch = pr_data.get("head", {}).get("ref", "")
-            if branch:
-                subprocess.run(["git", "merge", f"origin/{branch}", "--no-edit"], cwd="/home/alexanderh/nocturne", capture_output=True)
-                subprocess.run(["git", "push", "origin", "master"], cwd="/home/alexanderh/nocturne", capture_output=True)
-                print(f"  ✅ Local merge succeeded!")
+            # Write prompt to temp file
+            prompt_file = f"/tmp/agent-{agent_name}-{int(time.time())}.md"
+            with open(prompt_file, "w") as f:
+                f.write(prompt)
+            
+            # Launch via hermes CLI
+            result = subprocess.run(
+                ["hermes", "run", prompt_file],
+                capture_output=True,
+                text=True,
+                timeout=600  # 10 min timeout
+            )
+            print(f"  ✅ {agent_name} completed: {result.stdout[:100]}")
         except Exception as e:
-            print(f"  ❌ Local merge failed: {e}")
-    else:
-        print(f"  ✅ Wraith merged PR #{pr_number}!")
+            print(f"  ❌ {agent_name} failed: {e}")
     
-    # Close the issue
-    api_patch(f"/repos/{REPO}/issues/{pr_number}", {"state": "closed"})
-    
-    board_post("/api/activity", {"message": f"Wraith merged PR #{pr_number}: {pr_title[:40]}", "agent": "wraith"})
-    board_post("/api/agent/status", {"agent": "wraith", "status": "idle", "task": None})
+    thread = threading.Thread(target=run, daemon=True)
+    thread.start()
+    return thread
+
+def get_next_coder(state):
+    """Get next available coder."""
+    busy = set()
+    for issue_num, coder in state.get("assigned", {}).items():
+        if issue_num not in state.get("done", {}):
+            busy.add(coder)
+    for coder in CODERS:
+        if coder not in busy:
+            return coder
+    return None
 
 # ── Main Loop ─────────────────────────────────────────────────
 def run_pipeline():
-    print("🌙 Nocturne Pipeline — Automated PR Workflow")
-    print("   PR opened → Echo reviews → Wraith merges")
+    print("🌙 Nocturne Pipeline — Fully Automated with Real Agents")
+    print("   Issues → Coders → PRs → Reviewer → Merger → DONE")
     print(f"   Polling every {POLL_INTERVAL}s\n")
     
     state = load_state()
     
     while True:
         try:
-            prs = api_get(f"/repos/{REPO}/pulls?state=open")
+            # ── Step 1: Open issues → assign coders ──
+            issues = api_get(f"/repos/{REPO}/issues?state=open&limit=20")
+            if isinstance(issues, list):
+                for issue in issues:
+                    issue_num = issue["number"]
+                    issue_title = issue["title"]
+                    
+                    if issue_num in state.get("assigned", {}) or issue_num in state.get("done", {}):
+                        continue
+                    
+                    # Check if PR exists
+                    prs = api_get(f"/repos/{REPO}/pulls?state=open")
+                    pr_exists = any(f"#{issue_num}" in p.get("body", "") for p in (prs if isinstance(prs, list) else []))
+                    if pr_exists:
+                        continue
+                    
+                    coder = get_next_coder(state)
+                    if coder:
+                        print(f"📋 Open issue #{issue_num}: {issue_title[:50]}")
+                        state.setdefault("assigned", {})[issue_num] = coder
+                        save_state(state)
+                        
+                        creds = CODER_CREDENTIALS[coder]
+                        branch = f"issue-{issue_num}"
+                        
+                        prompt = f"""You are {creds['name']}, a coder agent for Nocturne.
+
+Implement Issue #{issue_num}: {issue_title}
+
+1. Clone: git clone {creds['clone']} /tmp/nocturne-{coder}
+2. cd /tmp/nocturne-{coder}
+3. git config user.name "{creds['name']}"
+4. git config user.email "{creds['email']}"
+5. git checkout -b {branch}
+6. Read: cat tickets/$(printf '%03d' {issue_num})-*.md
+7. Implement feature (YOUR files only)
+8. Build: cmake -B build && cmake --build build
+9. git add YOUR_FILES && git commit -m "feat: {issue_title} (#{issue_num})"
+10. git push origin {branch}
+11. Create PR via API
+12. Close issue via API"""
+                        
+                        print(f"  🔵 Launching {creds['name']} for #{issue_num}...")
+                        launch_agent_async(prompt, coder)
             
+            # ── Step 2: Open PRs → trigger reviewer ──
+            prs = api_get(f"/repos/{REPO}/pulls?state=open")
             if isinstance(prs, list):
                 for pr in prs:
                     pr_num = pr["number"]
                     pr_title = pr["title"]
                     
-                    # Skip if already done
-                    if pr_num in state.get("done", {}):
+                    if pr_num in state.get("reviewing", {}) or pr_num in state.get("done", {}):
                         continue
                     
-                    # Check if already has LGTM
-                    has_lgtm, reviewer = check_lgtm(pr_num)
+                    # Check for LGTM
+                    comments = api_get(f"/repos/{REPO}/issues/{pr_num}/comments")
+                    has_lgtm = any("lgtm" in c.get("body", "").lower() for c in (comments if isinstance(comments, list) else []))
                     
                     if has_lgtm:
-                        # Approved — trigger merger
-                        if pr_num not in state.get("processing", {}) or state["processing"][pr_num] != "merging":
-                            print(f"📋 PR #{pr_num} approved by {reviewer} — triggering merger")
-                            state.setdefault("processing", {})[pr_num] = "merging"
+                        if pr_num not in state.get("merging", {}):
+                            print(f"📋 PR #{pr_num} approved — triggering merger")
+                            state.setdefault("merging", {})[pr_num] = time.time()
                             save_state(state)
-                            trigger_merger(pr_num, pr_title)
-                            state.get("processing", {}).pop(pr_num, None)
+                            
+                            # Merge
+                            result = api_post(f"/repos/{REPO}/pulls/{pr_num}/merge", {"Do": "merge"})
+                            if "error" not in str(result):
+                                print(f"  ✅ Merged PR #{pr_num}!")
+                                api_patch(f"/repos/{REPO}/issues/{pr_num}", {"state": "closed"})
+                                board_post("/api/activity", {"message": f"Wraith merged PR #{pr_num}", "agent": "wraith"})
+                            
+                            state.get("merging", {}).pop(pr_num, None)
                             state.setdefault("done", {})[pr_num] = time.time()
                             save_state(state)
                     else:
-                        # Needs review — trigger reviewer
-                        if pr_num not in state.get("processing", {}):
+                        if pr_num not in state.get("reviewing", {}):
                             print(f"📋 New PR #{pr_num}: {pr_title[:50]}")
-                            state.setdefault("processing", {})[pr_num] = "reviewing"
+                            state.setdefault("reviewing", {})[pr_num] = time.time()
                             save_state(state)
-                            trigger_reviewer(pr_num, pr_title)
+                            
+                            prompt = f"""You are Echo, the strict code reviewer for Nocturne.
+
+Review PR #{pr_num}. Read tickets/ECHO_REVIEW_GUIDE.md first.
+
+1. Read PR diff: curl -H "Authorization: token {FORGEJO_TOKEN}" http://localhost:3000/api/v1/repos/kornelhajto/nocturne/pulls/{pr_num}/files
+2. Read changed files
+3. Check: correctness, memory safety, thread safety, error handling, style, performance
+4. If GOOD: curl -X POST -H "Authorization: token {FORGEJO_TOKEN}" -H "Content-Type: application/json" http://localhost:3000/api/v1/repos/kornelhajto/nocturne/issues/{pr_num}/comments -d '{{"body":"LGTM ✅ — Reviewed by Echo\\n\\n**Correctness**: pass\\n**Memory Safety**: pass\\n**Thread Safety**: pass\\n**Error Handling**: pass\\n**Style**: pass\\n**Performance**: pass"}}'
+5. If ISSUES: Add comment with what to fix"""
+                            
+                            print(f"  🟣 Launching Echo for PR #{pr_num}...")
+                            launch_agent_async(prompt, "echo")
         
         except Exception as e:
             print(f"❌ Error: {e}")
