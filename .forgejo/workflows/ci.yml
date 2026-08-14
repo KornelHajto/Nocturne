@@ -12,6 +12,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Install build tools
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq cmake g++ make
+
       - name: Configure
         run: cmake -B build -DCMAKE_BUILD_TYPE=Debug
 
@@ -32,6 +37,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Install build tools
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq cmake g++ make
+
       - name: Configure (with tests)
         run: cmake -B build-test -DCMAKE_BUILD_TYPE=Debug -DNOCTURNE_BUILD_TESTS=ON
 
@@ -45,6 +55,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq cmake g++ make
 
       - name: Configure (Debug with sanitizers)
         run: cmake -B build-san -DCMAKE_BUILD_TYPE=Debug
