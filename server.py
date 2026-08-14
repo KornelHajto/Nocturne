@@ -21,13 +21,22 @@ os.makedirs(DATA_DIR, exist_ok=True)
 
 # ── Agent definitions ─────────────────────────────────────────
 AGENTS = {
-    "eva": {"name": "EVA", "role": "Orchestrator", "color": "#e94560", "icon": "🔴"},
-    "shade": {"name": "Shade", "role": "Code Builder", "color": "#3498db", "icon": "🔵"},
-    "wraith": {"name": "Wraith", "role": "Merge Agent", "color": "#9b59b6", "icon": "🟣"},
-    "phantom": {"name": "Phantom", "role": "Code Reviewer", "color": "#1abc9c", "icon": "🟢"},
-    "specter": {"name": "Specter", "role": "Test Runner", "color": "#f39c12", "icon": "🟡"},
-    "echo": {"name": "Echo", "role": "Doc Writer", "color": "#e74c3c", "icon": "🔴"},
-    "cipher": {"name": "Cipher", "role": "Security Scanner", "color": "#2ecc71", "icon": "🟢"},
+    "eva": {"name": "EVA", "role": "Orchestrator", "color": "#e94560", "icon": "🔴", "team": "lead"},
+    "shade": {"name": "Shade", "role": "Coder #1", "color": "#3498db", "icon": "🔵", "team": "coder"},
+    "phantom": {"name": "Phantom", "role": "Coder #2", "color": "#1abc9c", "icon": "🟢", "team": "coder"},
+    "specter": {"name": "Specter", "role": "Coder #3", "color": "#f39c12", "icon": "🟡", "team": "coder"},
+    "echo": {"name": "Echo", "role": "Reviewer", "color": "#9b59b6", "icon": "🟣", "team": "reviewer"},
+    "wraith": {"name": "Wraith", "role": "Merger", "color": "#e74c3c", "icon": "🔴", "team": "merger"},
+    "cipher": {"name": "Cipher", "role": "Security Scanner", "color": "#2ecc71", "icon": "🟢", "team": "security"},
+}
+
+# Clone URLs with credentials for each agent
+CLONE_URLS = {
+    "shade": "http://shade:nocturne-shade-2024@localhost:3000/kornelhajto/nocturne.git",
+    "phantom": "http://phantom:nocturne-phantom-2024@localhost:3000/kornelhajto/nocturne.git",
+    "specter": "http://specter:nocturne-specter-2024@localhost:3000/kornelhajto/nocturne.git",
+    "echo": "http://echo:nocturne-echo-2024@localhost:3000/kornelhajto/nocturne.git",
+    "wraith": "http://wraith:nocturne-wraith-2024@localhost:3000/kornelhajto/nocturne.git",
 }
 
 # Phase mapping (issue number -> phase)
@@ -142,6 +151,15 @@ def build_board():
             if match:
                 agent_task_map[int(match.group(1))] = name
     
+    # Build agent response with team info
+    agents_response = {}
+    for name in AGENTS:
+        agents_response[name] = {
+            **AGENTS[name],
+            **agent_data.get(name, {}),
+            "clone_url": CLONE_URLS.get(name),
+        }
+    
     # Process issues into tickets
     tickets = {}
     for issue in issues:
@@ -201,7 +219,7 @@ def build_board():
     
     return {
         "tickets": tickets,
-        "agents": {name: {**AGENTS[name], **agent_data.get(name, {})} for name in AGENTS},
+        "agents": agents_response,
         "ci_runs": ci_runs,
         "activity": activity,
         "stats": {
