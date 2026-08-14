@@ -1,8 +1,12 @@
 #include "cli/arg_parser.h"
 #include "nocturne/hash_engine.h"
+#include "nocturne/dir_crawler.h"
+#include "nocturne/stream_reader.h"
 #include "nocturne/version.h"
 
+#include <atomic>
 #include <cstdio>
+#include <filesystem>
 
 namespace {
 
@@ -34,14 +38,28 @@ int main(int argc, char* argv[]) {
     }
 
     if (!opts.scan_path.empty()) {
-        std::printf("Scanning: %.*s\n", static_cast<int>(opts.scan_path.size()), opts.scan_path.data());
+        const std::filesystem::path scan_root(opts.scan_path);
+
+        std::printf("Scanning: %s\n", scan_root.string().c_str());
+
+        nocturne::DirCrawler crawler(
+            opts.threads > 0
+                ? static_cast<unsigned int>(opts.threads)
+                : 0);
+
+        std::atomic_size_t file_count{0};
+        crawler.crawl(opts.scan_path, [&](const std::filesystem::path& file) {
+            ++file_count;
+        });
+
+        std::printf("Crawl complete — %zu files found.\n", file_count.load());
         return 0;
     }
 
     // No arguments: show version with hash engine status.
     if (argc == 1) {
-        std::printf("nocturne %d.%d.%d \u2014 hash engine ready\n",
-                    NECTURNE_VERSION_MAJOR, NECTURNE_VERSION_MINOR, NECTURNE_VERSION_PATCH);
+        std::printf("nocturne %d.%d.%d — hash engine ready\n",
+                    NOCTURNE_VERSION_MAJOR, NOCTURNE_VERSION_MINOR, NOCTURNE_VERSION_PATCH);
         return 0;
     }
 
