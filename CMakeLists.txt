@@ -17,6 +17,7 @@ add_executable(nocturne
     src/core/hash_engine.cpp
     src/core/dir_crawler.cpp
     src/core/stream_reader.cpp
+    src/db/ndb.cpp
     src/signatures/simd_matcher.cpp
 )
 
