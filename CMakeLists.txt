@@ -17,10 +17,22 @@ add_executable(nocturne
     src/core/hash_engine.cpp
     src/core/dir_crawler.cpp
     src/core/stream_reader.cpp
+    src/signatures/simd_matcher.cpp
 )
 
 target_include_directories(nocturne PRIVATE include)
 target_link_libraries(nocturne PRIVATE Threads::Threads)
+
+# SIMD acceleration for pattern matcher (x86-64 only).
+include(CheckCXXCompilerFlag)
+check_cxx_compiler_flag("-msse2" HAS_SSE2)
+if(HAS_SSE2)
+    target_compile_options(nocturne PRIVATE -msse2)
+endif()
+check_cxx_compiler_flag("-mavx2" HAS_AVX2)
+if(HAS_AVX2)
+    target_compile_options(nocturne PRIVATE -mavx2)
+endif()
 
 # ── Tests ──────────────────────────────────────────────────────
 option(NOCTURNE_BUILD_TESTS "Build test suite" OFF)
