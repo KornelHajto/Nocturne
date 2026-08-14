@@ -73,3 +73,13 @@ if(NOCTURNE_BUILD_TESTS)
     include(GoogleTest)
     gtest_discover_tests(nocturne_tests)
 endif()
+
+# ── Documentation ──────────────────────────────────────────────
+find_program(MAKE_PROGRAM make)
+if(MAKE_PROGRAM)
+    add_custom_target(docs
+        COMMAND ${MAKE_PROGRAM} -C ${CMAKE_SOURCE_DIR}/docs all
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+        COMMENT "Generating documentation..."
+    )
+endif()
