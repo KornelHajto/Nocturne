@@ -32,7 +32,7 @@ Shared files (CMakeLists.txt, main.cpp) are modified via file locks in TICKETS.m
 #1 ✅ #2 ✅ #3 ✅ #4 ✅ #5 ✅ #11 ✅
 
 ### Phase 2 (NOW)
-#6 Bloom Filter ✅ | #8 PE32 Parser | #14 Corpus Ingest ✅ | #16 Terminal UI
+#6 Bloom Filter ✅ | #8 PE32 Parser ✅ | #14 Corpus Ingest ✅ | #16 Terminal UI
 
 ### Phase 3
 #7 RCU Swap | #9 Authenticode | #10 Fuzzing | #12 YARA | #13 Archive
