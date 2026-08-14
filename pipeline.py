@@ -91,22 +91,17 @@ def save_state(state):
 
 # ── Agent Launchers ───────────────────────────────────────────
 def launch_agent_async(prompt, agent_name):
-    """Launch an agent in background using hermes delegate."""
+    """Launch an agent in background using hermes chat."""
     def run():
         try:
-            # Write prompt to temp file
-            prompt_file = f"/tmp/agent-{agent_name}-{int(time.time())}.md"
-            with open(prompt_file, "w") as f:
-                f.write(prompt)
-            
-            # Launch via hermes CLI
+            # Launch via hermes chat
             result = subprocess.run(
-                ["hermes", "run", prompt_file],
+                ["hermes", "chat", "-q", prompt, "--yolo"],
                 capture_output=True,
                 text=True,
                 timeout=600  # 10 min timeout
             )
-            print(f"  ✅ {agent_name} completed: {result.stdout[:100]}")
+            print(f"  ✅ {agent_name} completed: {result.stdout[:200]}")
         except Exception as e:
             print(f"  ❌ {agent_name} failed: {e}")
     
@@ -190,13 +185,22 @@ Implement Issue #{issue_num}: {issue_title}
                     if pr_num in state.get("reviewing", {}) or pr_num in state.get("done", {}):
                         continue
                     
-                    # Check for LGTM
+                    # Check for LGTM — only merge if approved
                     comments = api_get(f"/repos/{REPO}/issues/{pr_num}/comments")
-                    has_lgtm = any("lgtm" in c.get("body", "").lower() for c in (comments if isinstance(comments, list) else []))
+                    has_lgtm = False
+                    has_changes_requested = False
+                    if isinstance(comments, list):
+                        for c in comments:
+                            body = c.get("body", "").lower()
+                            if "lgtm" in body:
+                                has_lgtm = True
+                            if "changes requested" in body or "❌" in body or "request changes" in body:
+                                has_changes_requested = True
                     
-                    if has_lgtm:
+                    if has_lgtm and not has_changes_requested:
+                        # Approved — trigger merger
                         if pr_num not in state.get("merging", {}):
-                            print(f"📋 PR #{pr_num} approved — triggering merger")
+                            print(f"📋 PR #{pr_num} APPROVED — triggering merger")
                             state.setdefault("merging", {})[pr_num] = time.time()
                             save_state(state)
                             
@@ -206,8 +210,17 @@ Implement Issue #{issue_num}: {issue_title}
                                 print(f"  ✅ Merged PR #{pr_num}!")
                                 api_patch(f"/repos/{REPO}/issues/{pr_num}", {"state": "closed"})
                                 board_post("/api/activity", {"message": f"Wraith merged PR #{pr_num}", "agent": "wraith"})
+                            else:
+                                print(f"  ⚠️ Merge failed: {result}")
                             
                             state.get("merging", {}).pop(pr_num, None)
+                            state.setdefault("done", {})[pr_num] = time.time()
+                            save_state(state)
+                    elif has_changes_requested:
+                        # Changes requested — do NOT merge, notify coder
+                        if pr_num not in state.get("done", {}):
+                            print(f"📋 PR #{pr_num} — Changes requested, NOT merging")
+                            board_post("/api/activity", {"message": f"PR #{pr_num}: Changes requested by Echo, waiting for fixes", "agent": "echo"})
                             state.setdefault("done", {})[pr_num] = time.time()
                             save_state(state)
                     else:
