@@ -73,7 +73,7 @@ Tier 4:        #15
 | #11 | done | — | — | — | include/nocturne/simd_matcher.h, src/signatures/simd_matcher.cpp |
 | #6 | pending | — | — | — | include/nocturne/bloom_filter.h, src/db/bloom_filter.cpp |
 | #7 | pending | — | — | — | include/nocturne/rcu_swap.h, src/db/rcu_swap.cpp |
-| #8 | pending | — | — | — | include/nocturne/pe_parser.h, src/core/pe_parser.cpp |
+| #8 | done | — | issue-8-pe32-parser | #24 | include/nocturne/pe_parser.h, src/core/pe_parser.cpp |
 | #9 | pending | — | — | — | include/nocturne/authenticode.h, src/core/authenticode.cpp |
 | #10 | pending | — | — | — | tests/fuzz_harness.cpp |
 | #12 | pending | — | — | — | include/nocturne/yara_engine.h, src/signatures/yara_engine.cpp |
