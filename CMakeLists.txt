@@ -15,7 +15,6 @@ add_executable(nocturne
     src/main.cpp
     src/cli/arg_parser.cpp
     src/core/hash_engine.cpp
-    src/core/dir_crawler.cpp
     src/core/stream_reader.cpp
 )
 
