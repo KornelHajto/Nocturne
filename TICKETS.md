@@ -37,7 +37,7 @@ The following issues MUST be merged in this order (dependency chain):
 
 | Issue | Status | Agent | Branch | PR |
 |-------|--------|-------|--------|----|
-| #1 | claimed | — | — | — |
+| #1 | done | agent-1 | issue-1-cli-build | #17 |
 | #2 | pending | — | — | — |
 | #3 | pending | — | — | — |
 | #4 | pending | — | — | — |
