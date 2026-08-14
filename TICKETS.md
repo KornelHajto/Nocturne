@@ -50,7 +50,7 @@ If someone holds the lock, WAIT and retry later.
 13. **#13** Archive Unwrapping — needs #2
 
 ### Phase 5 (Research)
-14. **#14** Corpus Ingestion Tool — needs #3
+14. **#14** Corpus Ingestion Tool ✅ PR #23 — needs #3
 15. **#15** Differential Benchmarking — needs #13, #14
 16. **#16** Terminal UI Monitor — needs #4
 
@@ -78,7 +78,7 @@ Tier 4:        #15
 | #10 | pending | — | — | — | tests/fuzz_harness.cpp |
 | #12 | pending | — | — | — | include/nocturne/yara_engine.h, src/signatures/yara_engine.cpp |
 | #13 | pending | — | — | — | include/nocturne/archive.h, src/core/archive.cpp |
-| #14 | pending | — | — | — | tools/corpus_ingest.cpp |
+| #14 | done | — | issue-14-corpus-ingest | #23 | tools/corpus_ingest.cpp |
 | #15 | pending | — | — | — | tools/benchmark.cpp |
 | #16 | pending | — | — | — | src/tui/monitor.cpp |
 
