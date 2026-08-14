@@ -12,6 +12,7 @@ endif()
 add_executable(nocturne
     src/main.cpp
     src/cli/arg_parser.cpp
+    src/core/hash_engine.cpp
 )
 
 target_include_directories(nocturne PRIVATE include)
