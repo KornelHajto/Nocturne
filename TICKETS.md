@@ -44,12 +44,22 @@ Shared files (CMakeLists.txt, main.cpp) are modified via file locks in TICKETS.m
 
 | Issue | Status | Branch | PR | Files |
 |-------|--------|--------|----|-------|
-| #1-5 | done | — | merged | — |
-| #11 | done | — | merged | — |
-| #6 | claimed | issue-6-bloom-filter | #22 | bloom_filter.h, bloom_filter.cpp |
-| #8 | claimed | issue-8-pe32-parser | — | pe_parser.h, pe_parser.cpp |
-| #14 | claimed | issue-14-corpus-ingest | — | tools/corpus_ingest.cpp |
-| #16 | pending | — | — | tui_monitor.h, monitor.cpp |
+| #1 | done | — | #17 | src/cli/* |
+| #2 | done | — | #18 | include/nocturne/stream_reader.h, src/core/stream_reader.cpp |
+| #3 | done | — | #19 | include/nocturne/hash_engine.h, src/core/hash_engine.cpp |
+| #4 | done | — | #20 | include/nocturne/dir_crawler.h, src/core/dir_crawler.cpp |
+| #5 | done | — | #21 | include/nocturne/ndb.h, src/db/ndb.cpp |
+| #11 | done | — | — | include/nocturne/simd_matcher.h, src/signatures/simd_matcher.cpp |
+| #6 | done | issue-6-bloom-filter | #22 | include/nocturne/bloom_filter.h, src/db/bloom_filter.cpp |
+| #7 | pending | — | — | include/nocturne/rcu_swap.h, src/db/rcu_swap.cpp |
+| #8 | done | issue-8-pe32-parser | #24 | include/nocturne/pe_parser.h, src/core/pe_parser.cpp |
+| #9 | pending | — | — | include/nocturne/authenticode.h, src/core/authenticode.cpp |
+| #10 | pending | — | — | tests/fuzz_harness.cpp |
+| #12 | pending | — | — | include/nocturne/yara_engine.h, src/signatures/yara_engine.cpp |
+| #13 | pending | — | — | include/nocturne/archive.h, src/core/archive.cpp |
+| #14 | done | issue-14-corpus-ingest | #23 | tools/corpus_ingest.cpp |
+| #15 | pending | — | — | tools/benchmark.cpp |
+| #16 | pending | — | — | src/tui/monitor.cpp |
 
 ## Shared File Lock
 
