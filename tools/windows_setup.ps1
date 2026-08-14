@@ -93,7 +93,7 @@ function Install-Msys2 {
     }
 
     Write-Step "Installing MSYS2 (unattended, default location $MSYS_ROOT)"
-    $proc = Start-Process -FilePath $INSTALLER -ArgumentList '-y' -Wait -PassThru
+    $proc = Start-Process -FilePath $INSTALLER -ArgumentList 'install', '--root', $MSYS_ROOT, '--confirm-command' -Wait -PassThru
     if ($proc.ExitCode -ne 0) {
         throw "MSYS2 installer exited with code $($proc.ExitCode)."
     }
@@ -109,6 +109,12 @@ function Update-Packages {
     & $MSYS_BASH -lc 'pacman -Syu --noconfirm'
     if ($LASTEXITCODE -ne 0) {
         throw "pacman -Syu failed (exit $LASTEXITCODE). Check network and re-run."
+    }
+
+    Write-Step "Finalizing update after msys2-runtime refresh (pacman -Su)"
+    & $MSYS_BASH -lc 'pacman -Su --noconfirm'
+    if ($LASTEXITCODE -ne 0) {
+        throw "pacman -Su failed (exit $LASTEXITCODE). Check network and re-run."
     }
 
     $pkgArg = ($PACKAGES -join ' ')
