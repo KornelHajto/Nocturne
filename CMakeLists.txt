@@ -28,6 +28,7 @@ add_executable(nocturne
     src/core/dir_crawler.cpp
     src/core/stream_reader.cpp
     src/core/pe_parser.cpp
+    src/core/xvirus_loader.cpp
     src/db/ndb.cpp
     src/db/bloom_filter.cpp
     src/signatures/simd_matcher.cpp
