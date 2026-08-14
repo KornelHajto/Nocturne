@@ -14,7 +14,6 @@ find_package(Threads REQUIRED)
 add_executable(nocturne
     src/main.cpp
     src/cli/arg_parser.cpp
-    src/core/dir_crawler.cpp
 )
 
 target_include_directories(nocturne PRIVATE include)
